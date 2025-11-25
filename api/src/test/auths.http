@@ -1,0 +1,781 @@
+@baseUrl = http://localhost:3000
+
+### Try to login with invalid credentials (missing password)
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email":"example@example.com"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### Try to register with invalid credentials (missing email, role, phone)
+POST {{baseUrl}}/auths/register
+Content-Type: application/json
+
+{
+  "gender": "M",
+  "lastName": "Doe",
+  "firstName": "John",
+  "address": {
+    "street": "Rue de la Paix",
+    "number": 5,
+    "poBox": "B",
+    "postalCode": "75002",
+    "municipality": "Paris",
+    "country": "France"
+  },
+  "password":"Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### Try to register with invalid credentials (missing password)
+POST {{baseUrl}}/auths/register
+Content-Type: application/json
+
+{
+  "gender": "M",
+  "lastName": "Doe",
+  "firstName": "John",
+  "address": {
+    "street": "Rue de la Paix",
+    "number": 5,
+    "poBox": "B",
+    "postalCode": "75002",
+    "municipality": "Paris",
+    "country": "France"
+  },
+  "email":"client@example.com"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### Try to register with invalid credentials (blank email)
+POST {{baseUrl}}/auths/register
+Content-Type: application/json
+
+{
+  "gender": "M",
+  "lastName": "Doe",
+  "firstName": "John",
+  "address": {
+    "street": "Rue de la Paix",
+    "number": 5,
+    "poBox": "B",
+    "postalCode": "75002",
+    "municipality": "Paris",
+    "country": "France"
+  },
+  "email":"",
+  "password":"Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### Try to register with invalid credentials (blank password)
+POST {{baseUrl}}/auths/register
+Content-Type: application/json
+
+{
+  "gender": "M",
+  "lastName": "Doe",
+  "firstName": "John",
+  "address": {
+    "street": "Rue de la Paix",
+    "number": 5,
+    "poBox": "B",
+    "postalCode": "75002",
+    "municipality": "Paris",
+    "country": "France"
+  },
+  "email": "client@example.com",
+  "password": ""
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### Try to login an unknown user
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "unknown@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### Create the default client
+POST {{baseUrl}}/auths/register
+Content-Type: application/json
+
+{
+  "gender": "F",
+  "lastName": "Test",
+  "firstName": "Customer",
+  "role": "CUSTOMER",
+  "address": {
+    "street": "Rue de la Paix",
+    "number": 5,
+    "poBox": "B",
+    "postalCode": "75002",
+    "municipality": "Paris",
+    "country": "France"
+  },
+  "email": "testcustomer@example.com",
+  "password": "Azerty123!",
+  "phone": "+33 6 12 345 678"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### Try to register the default client again (should conflict)
+POST {{baseUrl}}/auths/register
+Content-Type: application/json
+
+{
+  "gender": "F",
+  "lastName": "Test",
+  "firstName": "Customer",
+  "role": "CUSTOMER",
+  "address": {
+    "street": "Rue de la Paix",
+    "number": 5,
+    "poBox": "B",
+    "postalCode": "75002",
+    "municipality": "Paris",
+    "country": "France"
+  },
+  "email": "testcustomer@example.com",
+  "password": "Azerty123!",
+  "phone": "+33 6 12 345 678"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+    client.assert(response.status === 409, "Response status is not 409");
+  });
+%}
+
+### Log in the default client
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "testcustomer@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("customerToken", response.body.token)
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+###Tests for volunteer
+
+### Volunteer login with an invalid code
+POST {{baseUrl}}/auths/volunteer-login
+Content-Type: text/plain
+
+invalidCode
+
+> {%
+    client.test("Volunteer login with invalid code fails", function() {
+        client.assert(response.status === 401, "Response status is not 401");
+        client.assert(response.body === "Code invalide ou expiré", "Response body is not 'Code invalide ou expiré'");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + response.body);
+    });
+%}
+
+
+### Try to login as a volunteer with an empty code
+POST {{baseUrl}}/auths/volunteer-login
+Content-Type: text/plain
+
+{{}}
+
+> {%
+    client.test("Volunteer login with empty code fails", function() {
+        client.assert(response.status === 401, "Response status is not 401");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + response.body);
+    });
+%}
+
+### Log in the manager
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("managerToken", response.body.token);
+  });
+%}
+
+### Create a producer
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Smith",
+  "firstName": "Producer",
+  "role": "PRODUCER",
+  "address": {
+    "street": "Boulevard Haussmann",
+    "number": 20,
+    "poBox": "C",
+    "postalCode": "75009",
+    "municipality": "Paris",
+    "country": "France"
+  },
+  "email": "producer@example.com",
+  "password": "Azerty123!",
+  "phone": "+33 1 23 456 789",
+  "companyName": "Creative Productions"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+### Create a producer with no PO Box
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "F",
+  "lastName": "Johnson",
+  "firstName": "Producer",
+  "role": "PRODUCER",
+  "address": {
+    "street": "Main Street",
+    "number": 123,
+    "postalCode": "12345",
+    "municipality": "New York",
+    "country": "USA"
+  },
+  "email": "producer2@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 555 123 4567",
+  "companyName": "Innovative Productions"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+### Create a producer with no company name
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Miller",
+  "firstName": "Romeo",
+  "role": "PRODUCER",
+  "address": {
+    "street": "Bellevue Avenue",
+    "number": 1242,
+    "postalCode": "298DLO",
+    "municipality": "Philadelphia",
+    "country": "USA"
+  },
+  "email": "romeo.miller@hotmail.com",
+  "password": "Azerty123!",
+  "phone": "+1 555 987 6543"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+### Create a manager
+POST {{baseUrl}}/auths/register/manager
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Brown",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Wall Street",
+    "number": 10,
+    "poBox": "D",
+    "postalCode": "10005",
+    "municipality": "New York",
+    "country": "USA"
+  },
+  "email": "manager.brown@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 212 555 1234"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+### GET request to get user's details
+GET {{baseUrl}}/users/details
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+   client.global.set("managerDetails", response.body);
+  });
+%}
+
+### Create a manager with no PO Box !!
+POST {{baseUrl}}/auths/register/manager
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "F",
+  "lastName": "Taylor",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Broadway",
+    "number": 200,
+    "postalCode": "10007",
+    "municipality": "New York",
+    "country": "USA"
+  },
+  "email": "manager.taylor@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 212 555 5678"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+### Create a manager with no createdBy
+POST {{baseUrl}}/auths/register/manager
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Davis",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Market Street",
+    "number": 300,
+    "postalCode": "94103",
+    "municipality": "San Francisco",
+    "country": "USA"
+  },
+  "email": "manager3@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 415 555 7890"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+### Create a producer as an unauthorized user (not connected)
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+
+{
+  "gender": "M",
+  "lastName": "Unauthorized",
+  "firstName": "User",
+  "role": "PRODUCER",
+  "address": {
+    "street": "Unknown Street",
+    "number": 1,
+    "postalCode": "00000",
+    "municipality": "Unknown City",
+    "country": "Unknown"
+  },
+  "email": "unauthorized@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 000 000 0000",
+  "companyName": "Unauthorized Company"
+}
+
+> {%
+  client.test("Non-authenticated user cannot access register producer endpoint", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### Create a manager as a customer (not authorized)
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Invalid",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Invalid Street",
+    "number": 1,
+    "postalCode": "00000",
+    "municipality": "Invalid City",
+    "country": "Invalid Country"
+  },
+  "email": "invalid@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 000 000 0000"
+}
+
+> {%
+  client.test("Customer cannot access register producer endpoint", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}
+
+### Log in a producer
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "producer@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("producerToken", response.body.token)
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + JSON.stringify(response.body));
+  });
+%}
+
+### Create a manager as a producer (not authorized)
+POST {{baseUrl}}/auths/register/manager
+Content-Type: application/json
+Authorization: {{producerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Invalid",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Invalid Street",
+    "number": 1,
+    "postalCode": "00000",
+    "municipality": "Invalid City",
+    "country": "Invalid Country"
+  },
+  "email": "invalid@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 000 000 0000"
+}
+
+> {%
+  client.test("Producer cannot access register manager endpoint", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}
+
+### Generate a volunteer code (authorized as ROLE_MANAGER)
+POST {{baseUrl}}/auths/generate-volunteer-code
+Content-Type: text/plain
+Authorization: {{managerToken}}
+
+manager@example.com
+
+> {%
+  client.test("Request executed successfully for ROLE_MANAGER", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(response.body !== null, "Response body is null");
+    client.global.set("volunteerCode", response.body);
+  });
+%}
+
+### Volunteer login with a valid code !!
+POST {{baseUrl}}/auths/volunteer-login
+Content-Type: text/plain
+
+{{volunteerCode}}
+
+> {%
+  client.test("Volunteer login with valid code succeeds", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(response.body !== null, "Response body is null");
+    console.log("Volunteer token: " + response.body);
+  });
+%}
+
+### Generate a volunteer code (unauthorized - no token)
+POST {{baseUrl}}/auths/generate-volunteer-code
+Content-Type: text/plain
+
+manager@example.com
+
+> {%
+  client.test("Request failed as expected without token", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### Generate a volunteer code (unauthorized - as ROLE_CUSTOMER)
+POST {{baseUrl}}/auths/generate-volunteer-code
+Content-Type: text/plain
+Authorization: {{customerToken}}
+
+manager@example.com
+
+> {%
+  client.test("Request failed as expected for ROLE_CUSTOMER", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}
+
+### Register a producer (authorized as ROLE_MANAGER)
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Authorized",
+  "firstName": "Producer",
+  "role": "PRODUCER",
+  "address": {
+    "street": "Authorized Street",
+    "number": 10,
+    "postalCode": "12345",
+    "municipality": "Authorized City",
+    "country": "Authorized Country"
+  },
+  "email": "authorized.producer@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 123 456 7890",
+  "companyName": "Authorized Company"
+}
+
+> {%
+  client.test("Request executed successfully for ROLE_MANAGER", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### Register a producer (unauthorized - no token)
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+
+{
+  "gender": "M",
+  "lastName": "Unauthorized",
+  "firstName": "Producer",
+  "role": "PRODUCER",
+  "address": {
+    "street": "Unauthorized Street",
+    "number": 1,
+    "postalCode": "00000",
+    "municipality": "Unauthorized City",
+    "country": "Unauthorized Country"
+  },
+  "email": "unauthorized.producer@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 000 000 0000",
+  "companyName": "Unauthorized Company"
+}
+
+> {%
+  client.test("Request failed as expected without token", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### Register a producer (unauthorized - as ROLE_CUSTOMER)
+POST {{baseUrl}}/auths/register/producer
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "gender": "M",
+  "lastName": "Invalid",
+  "firstName": "Producer",
+  "role": "PRODUCER",
+  "address": {
+    "street": "Invalid Street",
+    "number": 1,
+    "postalCode": "00000",
+    "municipality": "Invalid City",
+    "country": "Invalid Country"
+  },
+  "email": "invalid.producer@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 000 000 0000",
+  "companyName": "Invalid Company"
+}
+
+> {%
+  client.test("Request failed as expected for ROLE_CUSTOMER", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}
+
+### Register a manager (authorized as ROLE_MANAGER)
+POST {{baseUrl}}/auths/register/manager
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "gender": "F",
+  "lastName": "Authorized",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Authorized Street",
+    "number": 20,
+    "postalCode": "54321",
+    "municipality": "Authorized City",
+    "country": "Authorized Country"
+  },
+  "email": "authorized.manager@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 987 654 3210"
+}
+
+> {%
+  client.test("Request executed successfully for ROLE_MANAGER", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### Register a manager (unauthorized - no token)
+POST {{baseUrl}}/auths/register/manager
+Content-Type: application/json
+
+{
+  "gender": "F",
+  "lastName": "Unauthorized",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Unauthorized Street",
+    "number": 2,
+    "postalCode": "00001",
+    "municipality": "Unauthorized City",
+    "country": "Unauthorized Country"
+  },
+  "email": "unauthorized.manager@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 111 111 1111"
+}
+
+> {%
+  client.test("Request failed as expected without token", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### Register a manager (unauthorized - as ROLE_CUSTOMER)
+POST {{baseUrl}}/auths/register/manager
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "gender": "F",
+  "lastName": "Invalid",
+  "firstName": "Manager",
+  "role": "MANAGER",
+  "address": {
+    "street": "Invalid Street",
+    "number": 2,
+    "postalCode": "00002",
+    "municipality": "Invalid City",
+    "country": "Invalid Country"
+  },
+  "email": "invalid.manager@example.com",
+  "password": "Azerty123!",
+  "phone": "+1 222 222 2222"
+}
+
+> {%
+  client.test("Request failed as expected for ROLE_CUSTOMER", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}

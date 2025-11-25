@@ -1,0 +1,225 @@
+@baseUrl = http://localhost:3000
+
+### GET all the reservations
+GET {{baseUrl}}/reservations
+Content-Type: application/json
+
+### Login a customer
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("customerToken", response.body.token);
+    client.global.set("customerId", response.body.id);
+    client.assert(response.body.token !== null, "Token is null");
+  });
+%}
+
+### POST create a new reservation (unauthorized)
+POST {{baseUrl}}/reservations
+Content-Type: application/json
+
+{
+  "customerId": {{customerId}},
+  "retrievalDate": "2025-06-06T11:02:00"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### POST create a new reservation
+POST {{baseUrl}}/reservations
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "customerId": 1,
+  "retrievalDate": "2025-06-06T11:02:00"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("reservationNum", response.body.reservationNum)
+  });
+%}
+
+### POST a reservation line (batch out of stock)
+POST {{baseUrl}}/reservations/add-line
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "batchId": 10,
+  "reservationNum": {{reservationNum}},
+  "quantity": 10
+}
+
+> {%
+  client.test("Reservation line created successfully", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+    client.assert(response.body.id !== null, "Reservation line ID is null");
+  });
+%}
+
+### POST a reservation line
+POST {{baseUrl}}/reservations/add-line
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "batchId": 24,
+  "reservationNum": {{reservationNum}},
+  "quantity": 10
+}
+
+> {%
+  client.test("Reservation line created successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(response.body.id !== null, "Reservation line ID is null");
+  });
+%}
+
+### POST add the same reservation line (should conflict)
+POST {{baseUrl}}/reservations/add-line
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "batchId": 24,
+  "reservationNum": {{reservationNum}},
+  "quantity": 10
+}
+
+> {%
+  client.test("Reservation line created successfully", function() {
+    client.assert(response.status === 409, "Response status is not 200");
+    client.assert(response.body.id !== null, "Reservation line ID is null");
+  });
+%}
+
+### GET a reservation that does not exist
+GET {{baseUrl}}/reservations/999
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+> {%
+  client.test("Reservation not found", function() {
+    client.assert(response.status === 404, "Response status is not 404");
+  });
+%}
+
+### POST create a reservation with missing fields
+POST {{baseUrl}}/reservations
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "customerId": 2
+}
+
+> {%
+  client.test("Reservation creation failed due to missing fields", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### POST create a reservation with missing fields
+POST {{baseUrl}}/reservations
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "retrievalDate": "2025-06-06T11:02:00"
+}
+
+> {%
+  client.test("Reservation creation failed due to missing fields", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### POST create a reservation with invalid fields
+POST {{baseUrl}}/reservations/add-line
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "batchId": 2,
+  "reservationNum": 2,
+  "quantity": -10
+}
+
+### GET reservations by client with valid ID
+GET {{baseUrl}}/reservations/client?id=1
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+> {%
+    client.test("Reservation creation failed due to missing fields", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+### GET reservations by client with invalid ID
+GET {{baseUrl}}/reservations/client?id=999
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+> {%
+    client.test("Utilisateur non trouvé", function() {
+        client.assert(response.status === 404, "Response status is not 404");
+    });
+%}
+
+### GET reservation lines with existing reservation ID
+GET {{baseUrl}}/reservations/1/lines
+Content-Type: application/json
+
+> {%
+    client.test("Lignes de réservation récupérées avec succès", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+### GET reservation lines with invalid reservation ID
+GET {{baseUrl}}/reservations/999/lines
+Content-Type: application/json
+
+> {%
+    client.test("Ligne(s) de réservation non trouvée", function() {
+        client.assert(response.status === 404, "Response status is not 404");
+    });
+%}
+
+### PUT update reservation status to "CANCELLED"
+PUT {{baseUrl}}/reservations/{{reservationNum}}/status?newStatus=CANCELLED
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+> {%
+    client.test("Reservation status updated to CANCELLED", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+### PUT update reservation status with invalid reservation ID
+PUT {{baseUrl}}/reservations/999/status?newStatus=CANCELLED
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+> {%
+    client.test("Reservation not found", function() {
+        client.assert(response.status === 404, "Response status is not 404");
+    });
+%}

@@ -1,0 +1,30 @@
+@baseUrl = http://localhost:3000
+
+
+### GET all the notifications
+GET {{baseUrl}}/notifications
+Content-Type: application/json
+
+### GET all the notifications by producerId
+GET {{baseUrl}}/notifications/producer/5
+Content-Type: application/json
+
+### Log in the manager
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+        client.global.set("managerToken", response.body.token);
+    });
+%}
+
+### PUT update the status of the notification to READ
+PUT {{baseUrl}}/notifications/1/status?newStatus=READ
+Content-Type: application/json

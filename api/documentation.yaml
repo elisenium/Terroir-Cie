@@ -1,0 +1,1298 @@
+openapi: 3.1.0
+info:
+  title: Terroir & Cie
+  description: API for the Terroir & Cie application
+  version: 1.0.0
+servers:
+  - url: 'http://localhost:3000'
+paths:
+  /auths/login:
+    post:
+      summary: Login
+      description: Authenticate a user with their credentials.
+      requestBody:
+        required: true
+        description: User credentials.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Successful login.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticatedUser'
+        '400':
+          description: Invalid credentials provided.
+        '401':
+          description: Invalid email or password.
+
+  /auths/register:
+    post:
+      summary: Register a new user
+      description: Register a new user with the provided credentials.
+      requestBody:
+        required: true
+        description: User credentials.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          description: User registered successfully.
+        '400':
+          description: Invalid credentials provided.
+        '409':
+          description: User with this email already exists.
+
+  /auths/register/producer:
+    post:
+      summary: Register a new producer
+      description: Register a new producer with the provided credentials.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Producer credentials.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewProducer'
+      responses:
+        '201':
+          description: Producer registered successfully.
+        '400':
+          description: Invalid credentials provided.
+        '409':
+          description: Producer with this email already exists.
+        '401':
+          description: Unauthorized.
+
+  /auths/register/manager:
+    post:
+      summary: Register a new manager
+      description: Register a new manager with the provided credentials.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Manager credentials.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewManager'
+      responses:
+        '201':
+          description: Manager registered successfully.
+        '400':
+          description: Invalid credentials provided.
+        '409':
+          description: Manager with this email already exists.
+        '401':
+          description: Unauthorized.
+
+  /auths/generate-volunteer-code:
+    post:
+      summary: Generate a volunteer code
+      description: Generate a unique code for a volunteer, valid for 24 hours.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Manager email.
+        content:
+          application/json:
+            schema:
+              type: boolean
+              example: true
+      responses:
+        '200':
+          description: Volunteer code generated successfully.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: true
+        '401':
+          description: Unauthorized.
+
+  /auths/volunteer-login:
+    post:
+      summary: Volunteer login
+      description: Authenticate a volunteer using a code provided by a manager.
+      requestBody:
+        required: true
+        description: Volunteer code.
+        content:
+          application/json:
+            schema:
+              type: boolean
+              example: true
+      responses:
+        '200':
+          description: Volunteer authenticated successfully.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: true
+        '401':
+          description: Invalid or expired code.
+
+  /users/change-password:
+    put:
+      summary: Change user password
+      description: Change the password of the authenticated user.
+      security:
+        - bearerAuth: [ ]
+      requestBody:
+        required: true
+        description: Request containing the old password and the new password.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPassword'
+      responses:
+        '200':
+          description: Password changed successfully.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: true
+        '400':
+          description: Invalid old password or bad request.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: false
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: false
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: false
+
+  /users/me:
+    get:
+      summary: Get authenticated user
+      description: Retrieve the authenticated user's information based on the provided JWT token.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticatedUser'
+        '401':
+          description: Unauthorized
+
+  /users/details:
+    get:
+      summary: Get user details
+      description: Retrieve details of the authenticated user.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+
+  /users/{userId}:
+    get:
+      summary: Get user details by ID
+      description: Retrieve details of a user by their ID. If the user is a producer, additional producer details will be included.
+      security:
+        - bearerAuth: [ ]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/User'
+                  - $ref: '#/components/schemas/ProducerDetails'
+        '404':
+          description: User or producer not found.
+          content:
+            application/json:
+              schema:
+                type: string
+                example: User not found
+        '401':
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                type: string
+                example: Unauthorized
+
+  /batches:
+    get:
+      summary: Get all batches
+      description: Retrieve a list of all batches.
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Batch'
+
+    post:
+      summary: Create a new batch
+      description: Create a new batch with the provided details.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Batch details
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Batch'
+      responses:
+        '201':
+          description: Batch created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '400':
+          description: Bad request
+
+  /batches/{id}:
+    get:
+      summary: Get batch by ID
+      description: Retrieve a batch by its ID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: long
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '404':
+          description: Batch not found
+
+  /batches/units:
+    get:
+      summary: Get all units
+      description: Retrieve a list of all units.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Unit'
+        '401':
+          description: Unauthorized.
+
+    post:
+      summary: Create a unit
+      description: Create a new unit with the provided details.
+      requestBody:
+        required: true
+        description: Unit details.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Unit'
+      responses:
+        '201':
+          description: Unit created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unit'
+        '400':
+          description: Invalid unit details.
+        '409':
+          description: Unit already exists.
+        '401':
+          description: Unauthorized.
+
+  /batches/photos:
+    get:
+      summary: Get all gallery photos
+      description: Retrieve a list of all photos marked as gallery photos.
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Photo'
+        '401':
+          description: Unauthorized.
+
+  /batches/producer/{producerId}:
+    get:
+      summary: Get all batches for a specific producer
+      description: Retrieve a list of all batches created by a specific producer.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: producerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Batch'
+        '401':
+          description: Unauthorized.
+
+  /batches/photo:
+    put:
+      summary: Update batch photo
+      description: Update the photo of a batch by providing a new photo ID or an image file.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Request body containing the batch ID, photo ID, or image file.
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                batchId:
+                  type: boolean
+                  example: true
+                photoId:
+                  type: boolean
+                  example: true
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Batch photo updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+        '400':
+          description: No photos in request or invalid batch ID.
+        '401':
+          description: Unauthorized.
+
+
+  /batches/{batchId}/reject:
+    post:
+      summary: Reject a batch
+      description: Reject a batch by its ID and associate it with a user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        description: Request body containing the user ID.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: boolean
+                  example: true
+      responses:
+        '200':
+          description: Batch successfully rejected.
+        '400':
+          description: Invalid batch ID or user ID.
+        '401':
+          description: Unauthorized.
+
+  /batches/{batchId}/accept:
+    post:
+      summary: Accept a batch
+      description: Accept a batch by updating its status to ACCEPTED and assigning a manager.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        description: Request body containing the user ID of the manager accepting the batch.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: boolean,long
+                  example: true,1
+      responses:
+        '200':
+          description: Batch successfully accepted.
+        '400':
+          description: Invalid batch ID or user ID.
+        '401':
+          description: Unauthorized.
+
+  /batches/{batchId}/receive:
+    post:
+      summary: Receive a batch
+      description: Receive a batch by updating its delivery date and initializing its stock.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Batch successfully received.
+        '400':
+          description: Invalid batch ID.
+        '401':
+          description: Unauthorized.
+
+  /batches/{batchId}/delist:
+    post:
+      summary: Delist a batch
+      description: Removes a batch from the available list.
+      tags:
+        - Batches
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          description: The ID of the batch to delist.
+          schema:
+            type: integer
+            example: 123
+      responses:
+        '200':
+          description: Batch successfully delisted.
+        '404':
+          description: Batch not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Batch not found
+
+  /reservations:
+    get:
+      summary: Get all reservations
+      description: Retrieve a list of all reservations.
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reservation'
+    post:
+      summary: Create a new reservation
+      description: Create a new reservation with the provided details.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Reservation details.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewReservation'
+      responses:
+        '201':
+          description: Reservation created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          description: Invalid reservation details.
+        '409':
+          description: Reservation already exists.
+        '401':
+          description: Unauthorized.
+
+  /reservations/{id}:
+    get:
+      summary: Get reservation by ID
+      description: Retrieve a reservation by its ID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '404':
+          description: Reservation not found
+
+  /reservations/add-line:
+    post:
+      summary: Add a reservation line
+      description: Add a new line to an existing reservation.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Reservation line details.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewReservationLine'
+      responses:
+        '201':
+          description: Reservation line added successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationLine'
+        '400':
+          description: Invalid reservation line details.
+        '409':
+          description: Reservation line already exists.
+        '401':
+          description: Unauthorized.
+
+  /reservations/client:
+    get:
+      summary: Get reservations by client ID
+      description: Retrieve a list of reservations for a specific client.
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reservation'
+        '404':
+          description: Client not found.
+        '401':
+          description: Unauthorized.
+
+  /reservations/{reservationId}/lines:
+    get:
+      summary: Get reservation lines by reservation ID
+      description: Retrieve a list of reservation lines for a specific reservation.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationLine'
+        '404':
+          description: Reservation lines not found.
+        '401':
+          description: Unauthorized.
+
+  /reservations/{reservationNum}/status:
+    put:
+      summary: Update reservation status
+      description: Update the status of a reservation.
+      parameters:
+        - name: reservationNum
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: newStatus
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - CONFIRMED
+              - CANCELLED
+      responses:
+        '200':
+          description: Reservation status updated successfully.
+        '404':
+          description: Reservation not found.
+        '400':
+          description: Invalid status or reservation ID.
+        '401':
+          description: Unauthorized.
+
+  /products:
+    get:
+      summary: Get all products
+      description: Retrieve a list of all products.
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+
+    post:
+      summary: Create a product
+      description: Create a new product with the provided details.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        description: Product details.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Product'
+      responses:
+        '201':
+          description: Product created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Invalid product details.
+        '409':
+          description: Product already exists.
+        '401':
+          description: Unauthorized.
+
+  /products/{id}:
+    get:
+      summary: Get product by ID
+      description: Retrieve a product by its ID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Invalid product ID.
+        '404':
+          description: Product not found.
+        '401':
+          description: Unauthorized.
+
+  /products/name:
+    get:
+      summary: Get product by name
+      description: Retrieve a product by its name.
+      parameters:
+        - name: label
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          description: Product name cannot be null or empty.
+        '404':
+          description: Product not found.
+        '401':
+          description: Unauthorized.
+
+  /products/types:
+    get:
+      summary: Get all product types
+      description: Retrieve a list of all product types.
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductType'
+        '401':
+          description: Unauthorized.
+
+  /products/type:
+    get:
+      summary: Get product type by name
+      description: Retrieve a product type by its name.
+      parameters:
+        - name: label
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductType'
+        '400':
+          description: Product type name cannot be null or empty.
+        '404':
+          description: Product type not found.
+        '401':
+          description: Unauthorized.
+
+  /stocks:
+    get:
+      summary: Get all stocks
+      description: Retrieve a list of all stocks.
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Stock'
+
+  /stocks/{batchId}:
+    get:
+      summary: Get stock information for a specific batch
+      description: Retrieve a list of stocks associated with the given batch.
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Stock'
+        '404':
+          description: Batch not found.
+        '401':
+          description: Unauthorized.
+
+  /stock/{stockId}/quantity:
+    put:
+      summary: Update stock quantity
+      description: Updates the available quantity of a stock item.
+      tags:
+        - Stock
+      parameters:
+        - name: stockId
+          in: path
+          required: true
+          description: The ID of the stock to update.
+          schema:
+            type: integer
+            example: 1
+        - name: quantityToWithdrawn
+          in: query
+          required: true
+          description: The quantity to withdraw from the stock.
+          schema:
+            type: integer
+            example: 10
+      responses:
+        '200':
+          description: Stock quantity updated successfully.
+        '404':
+          description: Stock not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Stock not found
+
+  /stocks/openSale:
+    put:
+      summary: Register a sale made in the store
+      description: Register a sale by updating the stock quantity for a specific batch.
+      parameters:
+        - name: batchId
+          in: query
+          required: true
+          description: The ID of the batch for which the sale is being registered.
+          schema:
+            type: integer
+            example: 1
+        - name: quantity
+          in: query
+          required: true
+          description: The quantity of the batch sold.
+          schema:
+            type: integer
+            example: 10
+      responses:
+        '200':
+          description: Sale registered successfully.
+        '400':
+          description: Invalid quantity provided (e.g., negative value).
+        '404':
+          description: Batch or stock not found.
+
+  /notifications:
+    get:
+      summary: Get all notifications
+      description: Retrieve all notifications from the system.
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+
+  /notifications/producer/{producerId}:
+    get:
+      summary: Get notifications by producer
+      description: Retrieve notifications associated with a specific producer.
+      parameters:
+        - name: producerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Successful request
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '404':
+          description: Producer not found
+
+  /notifications/{notificationNum}/status:
+    put:
+      summary: Update notification status
+      description: Update the status of a specific notification.
+      parameters:
+        - name: notificationNum
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: newStatus
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - UNREAD
+              - READ
+      responses:
+        '200':
+          description: Notification status updated successfully.
+        '404':
+          description: Notification not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Credentials:
+      type: object
+      properties:
+        email:
+          type: string
+          example: john.doe@example.com
+        password:
+          type: string
+          example: password
+
+    AuthenticatedUser:
+      type: object
+      properties:
+        email:
+          type: string
+          example: john.doe@example.com
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6Im1hbmFnZXIiLCJpYXQiOjE1MTYyMzkwMjJ9.4TJok9J
+
+    User:
+      type: object
+      properties:
+        userId:
+          type: integer
+          example: 1
+        lastName:
+          type: string
+          example: Doe
+        firstName:
+          type: string
+          example: John
+        email:
+          type: string
+          example: john.doe@example.com
+
+    NewProducer:
+      type: object
+      properties:
+        gender:
+          type: string
+          example: M
+        lastName:
+          type: string
+          example: Doe
+        firstName:
+          type: string
+          example: John
+        address:
+          $ref: '#/components/schemas/Address'
+        email:
+          type: string
+          example: producer@example.com
+        password:
+          type: string
+          example: password123
+        phone:
+          type: string
+          example: +123456789
+        companyName:
+          type: string
+          example: Farm Fresh
+
+    NewManager:
+      type: object
+      properties:
+        gender:
+          type: string
+          example: F
+        lastName:
+          type: string
+          example: Smith
+        firstName:
+          type: string
+          example: Jane
+        address:
+          $ref: '#/components/schemas/Address'
+        email:
+          type: string
+          example: manager@example.com
+        password:
+          type: string
+          example: password123
+        phone:
+          type: string
+          example: +987654321
+        createdBy:
+          type: string
+          example: admin@example.com
+
+    Address:
+      type: object
+      properties:
+        street:
+          type: string
+          example: 123 Main St
+        number:
+          type: integer
+          example: 42
+        postalCode:
+          type: string
+          example: 12345
+        municipality:
+          type: string
+          example: Springfield
+        country:
+          type: string
+          example: USA
+
+    NewPassword:
+      type: object
+      properties:
+        oldPassword:
+          type: string
+          example: oldPassword123
+        newPassword:
+          type: string
+          example: newPassword456
+
+    ProducerDetails:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        producer:
+          type: object
+          properties:
+            companyName:
+              type: string
+              example: Farm Fresh
+            registrationNumber:
+              type: string
+              example: 123456789
+                    
+    Batch:
+      type: object
+      properties:
+        batchId:
+          type: integer
+          example: 1
+        productName:
+          type: string
+          example: Broccoli
+        quantity:
+          type: integer
+          example: 100
+
+    Reservation:
+      type: object
+      properties:
+        reservationId:
+          type: integer
+          example: 1
+        customerId:
+          type: integer
+          example: 2
+        retrievalDate:
+          type: string
+          format: date-time
+          example: 2023-10-01T10:00:00Z
+
+    NewReservation:
+      type: object
+      properties:
+        customerId:
+          type: integer
+          example: 1
+        retrievalDate:
+          type: string
+          format: date-time
+          example: 2025-04-23T10:00:00Z
+
+    NewReservationLine:
+      type: object
+      properties:
+        reservationNum:
+          type: integer
+          example: 1
+        batchId:
+          type: integer
+          example: 2
+        quantity:
+          type: integer
+          example: 5
+
+    ReservationLine:
+      type: object
+      properties:
+        lineId:
+          type: integer
+          example: 1
+        reservationNum:
+          type: integer
+          example: 1
+        batchId:
+          type: integer
+          example: 2
+        quantity:
+          type: integer
+          example: 5
+
+    Product:
+      type: object
+      properties:
+        productId:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Broccoli
+        description:
+          type: string
+          example: Fresh green broccoli
+
+    ProductType:
+      type: object
+      properties:
+        typeId:
+          type: integer
+          example: 1
+        label:
+          type: string
+          example: Vegetable
+          
+    Stock:
+      type: object
+      properties:
+        stockId:
+          type: integer
+          example: 1
+        batchId:
+          type: integer
+          example: 1
+        quantityAvailable:
+          type: integer
+          example: 50
+
+    NewNotification:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Batch Rejected
+        message:
+          type: string
+          example: The batch has been rejected by the manager.
+        batchId:
+          type: integer
+          example: 1
+
+    Unit:
+      type: object
+      properties:
+        unitId:
+          type: integer
+          example: 1
+        label:
+          type: string
+          example: Kilogram
+        symbol:
+          type: string
+          example: kg
+
+    Photo:
+      type: object
+      properties:
+        photoId:
+          type: integer
+          example: 1
+        url:
+          type: string
+          example: https://example.com/photo.jpg
+        gallery:
+          type: boolean
+          example: true
+        description:
+          type: string
+          maxLength: 120
+          example: Pomme Golden jaune-dorée brillante sur fond blanc
+
+    Notification:
+      type: object
+      properties:
+        notificationId:
+          type: integer
+          example: 1
+        batchId:
+          type: integer
+          example: 1
+        status:
+          type: string
+          enum:
+            - UNREAD
+            - READ
+        notificationDate:
+          type: string
+          format: date-time
+          example: 2025-05-01T10:00:00Z

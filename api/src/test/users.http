@@ -1,0 +1,169 @@
+@baseUrl = http://localhost:3000
+
+### Create a client
+POST {{baseUrl}}/auths/register
+Content-Type: application/json
+
+{
+  "gender": "F",
+  "lastName": "Martin",
+  "firstName": "Barbara",
+  "role": "CUSTOMER",
+  "address": {
+    "street": "Rue de la Transition",
+    "number": 52,
+    "poBox": "B",
+    "postalCode": "1050",
+    "municipality": "Bruxelles",
+    "country": "Belgique"
+  },
+  "email": "barb.martin@example.com",
+  "password": "Customer123!",
+  "phone": "+33 4 73 28 00 00"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + JSON.stringify(response.body));
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+### Log in the client created
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "barb.martin@example.com",
+  "password": "Customer123!"
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+        client.global.set("customerToken", response.body.token)
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + JSON.stringify(response.body));
+    });
+%}
+
+### Test the getAuthenticatedUser endpoint with a valid token
+@token = {{token}}
+GET {{baseUrl}}/users/me
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + response.body);
+    });
+%}
+
+
+### Test the getAuthenticatedUser endpoint with an invalid token
+@invalidToken = invalidToken
+GET {{baseUrl}}/users/me
+Content-Type: application/json
+Authorization: {{invalidToken}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 403, "Response status is not 403");
+    });
+%}
+
+### GET request to get user's details
+GET {{baseUrl}}/users/details
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + JSON.stringify(response.body));
+        client.assert(response.body.email === "barb.martin@example.com", "Email does not match");
+        client.assert(response.body.address.street === "Rue de la Transition", "Street does not match");
+    });
+%}
+
+### Test the changePassword endpoint with valid data
+PUT {{baseUrl}}/users/change-password
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "oldPassword": "Customer123!",
+  "newPassword": "NewCustomer123!",
+  "confirmPassword": "NewCustomer123!"
+}
+
+> {%
+    client.test("Password changed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + response.body);
+    });
+%}
+
+### Test the changePassword endpoint with mismatched passwords
+PUT {{baseUrl}}/users/change-password
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "oldPassword": "OldCustomer123!",
+  "newPassword": "NewCustomer123!",
+  "confirmPassword": "WrongPassword123!"
+}
+
+> {%
+    client.test("Passwords do not match", function() {
+        client.assert(response.status === 400, "Response status is not 400");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + response.body);
+    });
+%}
+### Test the changePassword endpoint with incorrect old password
+PUT {{baseUrl}}/users/change-password
+Content-Type: application/json
+Authorization: {{customerToken}}
+
+{
+  "oldPassword": "WrongOldPassword123!",
+  "newPassword": "NewCustomer123!",
+  "confirmPassword": "NewCustomer123!"
+}
+
+> {%
+    client.test("Old password is incorrect", function() {
+        client.assert(response.status === 400, "Response status is not 400");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + response.body);
+    });
+%}
+
+### Test the changePassword endpoint with an invalid token
+PUT {{baseUrl}}/users/change-password
+Content-Type: application/json
+Authorization: invalidToken
+
+{
+  "oldPassword": "OldCustomer123!",
+  "newPassword": "NewCustomer123!",
+  "confirmPassword": "NewCustomer123!"
+}
+
+> {%
+    client.test("Unauthorized request", function() {
+        client.assert(response.status === 403, "Response status is not 403");
+        console.log("Response status: " + response.status);
+        console.log("Response body: " + response.body);
+    });
+%}
+### Test the getUserById endpoint with a valid id
+GET {{baseUrl}}/users/1
+Content-Type: application/json

@@ -1,0 +1,291 @@
+@baseUrl = http://localhost:3000
+
+
+### GET all the products
+GET {{baseUrl}}/products
+Content-Type: application/json
+
+### GET all the product types
+GET {{baseUrl}}/products/name?label=Brocoli
+Content-Type: application/json
+
+### GET a product type by label
+GET {{baseUrl}}/products/type?label=Boisson
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 400");
+    client.global.set("productType", response.body);
+  });
+%}
+
+### GET a product by name
+GET {{baseUrl}}/products?name=Test Product
+Content-Type: application/json
+
+### Log in as producer and save token
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "sophie.martin@delices.be",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Login successful", function() {
+    client.assert(response.status === 200, "Login failed");
+    client.global.set("producerToken", response.body.token);
+  });
+%}
+
+### Create a product (with ROLE_PRODUCER)
+POST {{baseUrl}}/products
+Content-Type: application/json
+Authorization: {{producerToken}}
+
+{
+  "name": "Authorized Product",
+  "description": "This product is created by a producer",
+  "type": {
+    "productTypeId": 1
+  },
+  "unit": {
+    "unitId": 1
+  }
+}
+
+> {%
+  client.test("Product created successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(response.body.name === "Authorized Product", "Product name does not match");
+  });
+%}
+
+### Log in as manager and save token
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Login successful", function() {
+    client.assert(response.status === 200, "Login failed");
+    client.global.set("managerToken", response.body.token);
+  });
+%}
+
+### Create a product type
+POST {{baseUrl}}/products/types
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "label": "Épicerie fine"
+}
+
+> {%
+  client.test("Product type created successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### Create a product type with an empty label
+POST {{baseUrl}}/products/types
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "label": ""
+}
+
+> {%
+  client.test("Product type creation failed", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### Create an existing product type (should conflict)
+POST {{baseUrl}}/products/types
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "label": "Épicerie fine"
+}
+
+> {%
+  client.test("Product type creation conflict", function() {
+    client.assert(response.status === 409, "Response status is not 409");
+  });
+%}
+
+### Update product type label
+PUT {{baseUrl}}/products/types?label=Épicerie fine
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "label": "Conserves"
+}
+
+> {%
+  client.test("Product type created successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### Update a product type with an existing label (should conflict)
+PUT {{baseUrl}}/products/types?label=Légume
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "label": "Conserves"
+}
+
+> {%
+  client.test("Product type creation conflict", function() {
+    client.assert(response.status === 409, "Response status is not 409");
+  });
+%}
+
+### Update a product type with the exact same label
+PUT {{baseUrl}}/products/types?label=Conserves
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "label": "Conserves"
+}
+
+> {%
+  client.test("Product type creation conflict", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### Try to create a product type without authentication (should fail)
+POST {{baseUrl}}/products/types
+Content-Type: application/json
+
+{
+  "label": "Épicerie fine"
+}
+
+> {%
+  client.test("Unauthorized access", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### Log in as producer for unauthorized tests
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "sophie.martin@delices.be",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Login successful", function() {
+    client.assert(response.status === 200, "Login failed");
+    client.global.set("producerToken", response.body.token);
+  });
+%}
+
+### Try to create a product type as producer (should be forbidden)
+POST {{baseUrl}}/products/types
+Content-Type: application/json
+Authorization: {{producerToken}}
+
+{
+  "label": "Épicerie fine"
+}
+
+> {%
+  client.test("Forbidden access", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}
+
+### Try to update a product type as producer (should be forbidden)
+PUT {{baseUrl}}/products/types?label=Légume
+Content-Type: application/json
+Authorization: {{producerToken}}
+
+{
+  "label": "Nouveau Légume"
+}
+
+> {%
+  client.test("Forbidden access", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}
+
+### Try to update a product type with invalid token
+PUT {{baseUrl}}/products/types?label=Légume
+Content-Type: application/json
+Authorization: InvalidToken123
+
+{
+  "label": "Nouveau Légume"
+}
+
+> {%
+  client.test("Invalid token", function() {
+    client.assert(response.status === 403, "Response status is not 403");
+  });
+%}
+
+### Search photos with a single word
+GET {{baseUrl}}/products/photos/search?productName=pomme
+Content-Type: application/json
+
+> {%
+  client.test("Recherche photos pomme réussie", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(Array.isArray(response.body), "Response should be a table");
+  });
+%}
+
+### Search photos with words
+GET {{baseUrl}}/products/photos/search?productName=chou fleur
+Content-Type: application/json
+
+> {%
+  client.test("Recherche photos chou fleur réussie", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(Array.isArray(response.body), "Response should be a table");
+  });
+%}
+
+### Search photos with no matching description
+GET {{baseUrl}}/products/photos/search?productName=inexistant
+Content-Type: application/json
+
+> {%
+  client.test("Recherche photos inexistantes", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(Array.isArray(response.body), "Response should be a table");
+    client.assert(response.body.length === 0, "Table should be empty");
+  });
+%}
+
+### Search photos with empty string
+GET {{baseUrl}}/products/photos/search?productName=
+Content-Type: application/json
+
+> {%
+  client.test("Recherche photos chaîne vide", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(Array.isArray(response.body), "Response should be a table");
+    client.assert(response.body.length === 0, "Table should be empty");
+  });
+%}

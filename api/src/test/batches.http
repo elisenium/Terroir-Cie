@@ -1,0 +1,503 @@
+@baseUrl = http://localhost:3000
+
+### GET all batches
+GET {{baseUrl}}/batches
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### GET all batches ordered by delivery dates (descending)
+GET {{baseUrl}}/batches/proposalDateDesc
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### GET batch by id
+GET {{baseUrl}}/batches/1
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### GET products by id
+GET {{baseUrl}}/products/1
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("product", response.body);
+  });
+%}
+
+### Log in a producer
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "sophie.martin@delices.be",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("token", response.body.token);
+  });
+%}
+
+### POST create a new unit
+POST {{baseUrl}}/batches/units
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "label": "Botte",
+  "symbol": "botte"
+}
+
+> {%
+  client.test("Request executed successfully for ROLE_PRODUCER", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### POST create a batch with an existing product
+POST {{baseUrl}}/batches
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="newBatch"
+Content-Type: application/json
+
+{
+  "productName": "Brocoli",
+  "producerId": 3,
+  "productType": 1,
+  "productUnit": 2,
+  "productDescription": "Se vend à la pièce, 500gr",
+  "unitPrice": 2.98,
+  "availabilityDate": "2025-11-28T14:30:00",
+  "quantity": 100,
+  "batchUnit": 2
+}
+--boundary
+Content-Disposition: form-data; name="image"; filename="brocoli.png"
+Content-Type: image/png
+
+< ./brocoli.png
+
+--boundary--
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### POST create a batch with a new product
+POST {{baseUrl}}/batches
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="newBatch"
+Content-Type: application/json
+
+{
+  "productName": "Nouveau Produit",
+  "productType": 3,
+  "productDescription": "Description du nouveau produit",
+  "productUnit": 2,
+  "producerId": 3,
+  "unitPrice": 5.50,
+  "availabilityDate": "2025-12-01T10:00:00",
+  "quantity": 50,
+  "batchUnit": 2
+}
+--boundary
+Content-Disposition: form-data; name="image"; filename="brocoli.png"
+Content-Type: image/png
+
+< ./brocoli.png
+
+--boundary--
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### POST create a batch with an existing image
+POST {{baseUrl}}/batches
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="newBatch"
+Content-Type: application/json
+
+{
+  "productName": "Produit Existant",
+  "producerId": 3,
+  "productType": 1,
+  "productUnit": 2,
+  "productDescription": "Description du produit existant",
+  "unitPrice": 3.50,
+  "availabilityDate": "2025-12-15T10:00:00",
+  "quantity": 75,
+  "photoId": 2,
+  "batchUnit": 2
+}
+--boundary
+Content-Disposition: form-data; name="photoId"
+Content-Type: text/plain
+
+--boundary--
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### POST create a batch with invalid data
+POST {{baseUrl}}/batches
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="newBatch"
+Content-Type: application/json
+
+{
+  "productName": "Produit Valide",
+  "producerId": 3,
+  "productType": 1,
+  "productUnit": 2,
+  "productDescription": "Description valide",
+  "unitPrice": -5.00,
+  "availabilityDate": "2025-12-15T10:00:00",
+  "quantity": 75,
+  "batchUnit": 2
+}
+--boundary
+Content-Disposition: form-data; name="image"; filename="brocoli.png"
+Content-Type: image/png
+
+< ./brocoli.png
+
+--boundary--
+
+> {%
+  client.test("Request failed as expected", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### POST create a batch without productType
+POST {{baseUrl}}/batches
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="newBatch"
+Content-Type: application/json
+
+{
+  "productName": "Produit Valide",
+  "producerId": 3,
+  "productUnit": 2,
+  "productDescription": "Description valide",
+  "unitPrice": 5.00,
+  "availabilityDate": "2025-12-15T10:00:00",
+  "quantity": 75,
+  "batchUnit": 2
+}
+--boundary
+Content-Disposition: form-data; name="image"; filename="brocoli.png"
+Content-Type: image/png
+
+< ./brocoli.png
+
+--boundary--
+
+> {%
+  client.test("Request failed as expected", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### POST create a batch without image or photoId
+POST {{baseUrl}}/batches
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="newBatch"
+Content-Type: application/json
+
+{
+  "productName": "Produit Valide",
+  "producerId": 3,
+  "productType": 1,
+  "productUnit": 2,
+  "productDescription": "Description valide",
+  "unitPrice": 5.00,
+  "availabilityDate": "2025-12-15T10:00:00",
+  "quantity": 75,
+  "batchUnit": 2
+}
+--boundary
+Content-Disposition: form-data; name="photoId"
+Content-Type: text/plain
+
+
+--boundary--
+
+> {%
+  client.test("Request failed as expected", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### GET all units
+GET {{baseUrl}}/batches/units
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully for ROLE_PRODUCER", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### GET all photos
+GET {{baseUrl}}/batches/photos
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully for ROLE_MANAGER", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### POST create a unit (unauthorized - no token)
+POST {{baseUrl}}/batches/units
+Content-Type: application/json
+
+{
+  "label": "Kilogramme",
+  "symbol": "kg"
+}
+
+> {%
+  client.test("Request failed as expected without token", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### PUT update batch photo with a new image
+PUT {{baseUrl}}/batches/photo?batchId=1
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="image"; filename="pomme-de-terre-nicolas.jpg"
+Content-Type: image/jpg
+
+< ./pomme-de-terre-nicolas.jpg
+--boundary--
+
+> {%
+  client.test("Request executed successfully with new image", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### PUT update batch photo with an existing photo ID
+PUT {{baseUrl}}/batches/photo?batchId=1
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="photoId"
+
+6
+--boundary--
+
+> {%
+  client.test("Request executed successfully with existing photo ID", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### PUT update batch photo without providing photoId or image
+PUT {{baseUrl}}/batches/photo?batchId=1
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+> {%
+  client.test("Request failed as expected without photoId or image", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### PUT update batch photo with invalid batchId
+PUT {{baseUrl}}/batches/photo?batchId=9999
+Content-Type: multipart/form-data; boundary=boundary
+Authorization: {{token}}
+
+--boundary
+Content-Disposition: form-data; name="photoId"
+Content-Type: application/json
+
+6
+--boundary--
+
+> {%
+  client.test("Request failed as expected with invalid batchId", function() {
+    client.assert(response.status === 404, "Response status is not 404");
+  });
+%}
+
+### PUT update batch photo without authorization
+PUT {{baseUrl}}/batches/photo?batchId=1
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="photoId"
+Content-Type: application/json
+
+6
+--boundary--
+
+> {%
+  client.test("Request failed as expected without authorization", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### Log in the manager
+POST {{baseUrl}}/auths/login
+Content-Type: application/json
+
+{
+  "email": "manager@example.com",
+  "password": "Azerty123!"
+}
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.global.set("managerToken", response.body.token);
+  });
+%}
+
+### POST accept a batch (valid request)
+POST {{baseUrl}}/batches/1/accept
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "userId": 2
+}
+
+> {%
+  client.test("Batch accepted successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### POST accept a batch (batch not found)
+POST {{baseUrl}}/batches/999/accept
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "userId": 2
+}
+
+> {%
+  client.test("Batch not found", function() {
+    client.assert(response.status === 404, "Response status is not 404");
+  });
+%}
+
+### POST accept a batch (manager not found)
+POST {{baseUrl}}/batches/1/accept
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+  "userId": 999
+}
+
+> {%
+  client.test("Manager not found", function() {
+    client.assert(response.status === 404, "Response status is not 404");
+  });
+%}
+
+### POST accept a batch (missing batchId or userId)
+POST {{baseUrl}}/batches/1/accept
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+{
+}
+
+> {%
+  client.test("Bad request due to missing parameters", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### POST accept a batch (unauthorized - no token)
+POST {{baseUrl}}/batches/1/accept
+Content-Type: application/json
+
+{
+  "userId": 2
+}
+
+> {%
+  client.test("Unauthorized request", function() {
+    client.assert(response.status === 401, "Response status is not 401");
+  });
+%}
+
+### POST receive a batch
+POST {{baseUrl}}/batches/1/receive
+Content-Type: application/json
+Authorization: {{managerToken}}
+
+> {%
+  client.test("Batch received successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    console.log("Response status: " + response.status);
+    console.log("Response body: " + response.body);
+  });
+%}
+
+### Delist a batch successfully
+POST {{baseUrl}}/batches/10/delist
+Content-Type: application/json
+
+> {%
+  client.test("Batch delisted successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}

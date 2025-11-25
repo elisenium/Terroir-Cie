@@ -1,0 +1,72 @@
+@baseUrl = http://localhost:3000
+
+### GET all stock information by batch
+GET {{baseUrl}}/stocks/10
+Content-Type: application/json
+
+> {%
+  client.test("Request executed successfully", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+    client.assert(response.body.length > 0, "No stocks found for the batch");
+  });
+%}
+
+### GET all stock information with non-existing batch ID (should return 404)
+GET {{baseUrl}}/stocks/89876543
+Content-Type: application/json
+
+> {%
+  client.test("Invalid batch ID", function() {
+    client.assert(response.status === 404, "Response status is not 404");
+  });
+%}
+
+### PUT update stock quantity (valid request)
+PUT {{baseUrl}}/stocks/15/quantity?quantityToWithdrawn=10
+Content-Type: application/json
+
+> {%
+    client.test("Stock quantity updated successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+### PUT register a sale in store (valid request)
+PUT {{baseUrl}}/stocks/openSale?batchId=24&quantity=5
+Content-Type: application/json
+
+> {%
+  client.test("Sale registered with success", function() {
+    client.assert(response.status === 200, "Response status is not 200");
+  });
+%}
+
+### PUT register a sale in store (invalid batch ID)
+PUT {{baseUrl}}/stocks/openSale?batchId=99999&quantity=10
+Content-Type: application/json
+
+> {%
+  client.test("Batch not found", function() {
+    client.assert(response.status === 404, "Response status is not 404");
+  });
+%}
+
+### PUT register a sale in store (invalid quantity)
+PUT {{baseUrl}}/stocks/openSale?batchId=1&quantity=-5
+Content-Type: application/json
+
+> {%
+  client.test("Invalid quantity", function() {
+    client.assert(response.status === 400, "Response status is not 400");
+  });
+%}
+
+### PUT register a sale in store (batch doesn't have a stock yet)
+PUT {{baseUrl}}/stocks/openSale?batchId=1&quantity=10
+Content-Type: application/json
+
+> {%
+  client.test("Stock not found", function() {
+    client.assert(response.status === 404, "Response status is not 400");
+  });
+%}
